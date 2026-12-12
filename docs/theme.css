@@ -180,3 +180,7 @@ dialog::backdrop { background:#060a14c4; -webkit-backdrop-filter:blur(7px); back
   dialog { width:100%; margin:auto 0 var(--kb,0px); border-radius:30px 30px 0 0; border-bottom:0; box-shadow:0 -14px 40px #00000050; }
   .sheet-content { padding-bottom:calc(22px + var(--safe-bottom)); }
 }
+
+html { overscroll-behavior:none; }
+body { overscroll-behavior:none; }
+html:has(dialog[open]) { overflow:hidden; }

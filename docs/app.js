@@ -712,6 +712,11 @@
     }
     sheet.scrollTop=0;
   }
+  document.addEventListener('touchmove',e=>{
+    if (!sheet.open) return;
+    if (sheet.contains(e.target)&&sheet.scrollHeight>sheet.clientHeight) return;
+    e.preventDefault();
+  },{passive:false});
   sheet.addEventListener('close',()=>{
     if (activeTrigger?.hasAttribute('aria-expanded')) activeTrigger.setAttribute('aria-expanded','false');
     if (activeTrigger?.isConnected) activeTrigger.focus({preventScroll:true});
