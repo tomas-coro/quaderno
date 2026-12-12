@@ -13,6 +13,13 @@
 @media (prefers-reduced-motion:reduce) { .has-splash #splash { display:none; } }
 
 :root {
+  --canvas:#eceff6;
+  --paper:#fbfcff;
+  --raised:#e8ecf5;
+  --warm:#e6ebf5;
+  --line:#d9dfec;
+  --highlight:#d9e3f6;
+  --section-tint:#6f8cc4;
   --accent:#1f2f50;
   --dark:#1f2f50;
   --navy-soft:#e3e9f4;

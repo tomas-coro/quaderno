@@ -5,7 +5,7 @@
   const choices = ['system', 'light', 'dark'];
   const root = document.documentElement;
   const dark = matchMedia('(prefers-color-scheme: dark)');
-  const colors = {light:'#f3ecdf', dark:'#0c121f'};
+  const colors = {light:'#eceff6', dark:'#0c121f'};
 
   function stored() {
     try {

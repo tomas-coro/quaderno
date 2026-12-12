@@ -13,7 +13,7 @@
   const palette=[['Salvia','#849668'],['Argilla','#c07862'],['Lilla','#9d8dbb'],['Sabbia','#c8a572'],['Petrolio','#60938b'],['Rosa','#c68491']];
   const defaultColors={ 'Landing Evolution':'#849668','Post per clienti':'#c07862','Progetti clienti':'#9d8dbb','Progetti personali':'#60938b','Vita quotidiana':'#c8a572' };
   const colorStyle=(color,fallback=palette[0][1])=>`--tint:${M.validColor(color)?color:fallback}`;
-  const sectionColors={oggi:'#849668',agenda:'#c8a572',attivita:'#60938b',soldi:'#849668',idee:'#c07862',obiettivi:'#9d8dbb',profilo:'#c8a572'};
+  const sectionColors={oggi:'#6f8cc4',agenda:'#6f8cc4',attivita:'#6f8cc4',soldi:'#6f8cc4',idee:'#6f8cc4',obiettivi:'#6f8cc4',profilo:'#6f8cc4'};
   const openingMonth=monthStart(M.today()<M.start?M.start:M.today());
   const state={page:'oggi',taskArea:'Tutte',ideaArea:'Lavoro',topic:'',project:'',calendar:'Mese',day:M.today(),money:'Analisi',moneyArea:'Tutte',period:openingMonth,reportPeriod:M.analysisStart('Trimestre',openingMonth),analysisMode:'Trimestre',analysisFlow:'Uscite',incomeGroup:'project',customRange:null,goalKind:'Tutti',goalHorizon:'Qualsiasi durata',sellers:[],ready:false,error:'',busy:false,sellerError:'',sellerTime:null};
   Object.assign(state,{homeArea:'Tutte',calendarArea:'Tutte',calendarKind:'Tutti',taskQuery:'',taskView:'Aperte',taskWhen:'Tutte',ideaQuery:'',profileReturn:'oggi',selItem:'',selGoal:''});
