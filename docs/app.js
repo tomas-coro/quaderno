@@ -1520,6 +1520,6 @@
   window.addEventListener('online',refreshSellers);
   document.addEventListener('visibilitychange',()=>{if(!document.hidden){if(state.ready&&!sheet.open)render();refreshSellers();}});
   if (store.hasSellers) setInterval(()=>{if(!document.hidden&&(state.page==='soldi'||state.page==='oggi'||state.page==='obiettivi')) refreshSellers();},60000);
-  if ('serviceWorker' in navigator&&location.protocol!=='file:') navigator.serviceWorker.register('./sw.js').catch(()=>{});
+  if ('serviceWorker' in navigator&&location.protocol!=='file:') navigator.serviceWorker.register('./sw.js').then(worker=>{worker.update().catch(()=>{});document.addEventListener('visibilitychange',()=>{if (!document.hidden) worker.update().catch(()=>{});});}).catch(()=>{});
   render();load();
 })();

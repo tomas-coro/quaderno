@@ -26,7 +26,7 @@ Pubblica il contenuto della cartella `docs` da un repository dedicato. In GitHub
 
 1. Crea un progetto Supabase dedicato. Applica `supabase/migrations/20261211_quaderno.sql` al progetto di Quaderno.
 2. In Authentication crea l’utente personale con email e password. Ammetti il suo UUID in `quaderno_private.members` con `insert into quaderno_private.members(owner) values ('UUID');`. La registrazione pubblica può restare disattivata.
-3. Inserisci l’URL del progetto e la sola chiave publishable in `docs/config.js`. Pubblica questi file statici. Le password passano al servizio di autenticazione e non vengono salvate dall’app. La sessione usa lo storage della sessione del browser. Il frontend non richiede chiavi `service_role`.
+3. Inserisci l’URL del progetto e la sola chiave publishable in `docs/config.js`. Pubblica questi file statici. Le password passano al servizio di autenticazione e non vengono salvate dall’app. La sessione resta salvata nel `localStorage` del dispositivo, così non serve rifare l’accesso a ogni apertura. Il frontend non richiede chiavi `service_role`.
 4. Sul sito prova un account ammesso e un account non ammesso. Prova anche due dispositivi che salvano partendo dalla stessa versione. Il secondo salvataggio deve fermarsi con un errore di conflitto. Ricaricando puoi riprovare con la versione aggiornata. Per portare dati locali online usa il backup JSON.
 
 ## Collegamento a Landing Sellers

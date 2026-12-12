@@ -7,7 +7,7 @@
   const cloud=typeof config.supabaseUrl==='string' && /^https:\/\/[a-z0-9-]+\.supabase\.co$/.test(config.supabaseUrl) && typeof config.publishableKey==='string' && config.publishableKey.length>20;
   let revision=0, session, refreshPromise=null;
   let backup;
-  try {backup=window.sessionStorage;session=JSON.parse(backup.getItem(sessionKey));} catch {session=null;}
+  try {backup=window.localStorage;session=JSON.parse(backup.getItem(sessionKey));} catch {session=null;}
   const localRead=()=>model.readState(JSON.parse(localStorage.getItem(key) ?? '{}'));
   function sessionWrite(value) {
     session=value;
