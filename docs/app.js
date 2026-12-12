@@ -796,12 +796,12 @@
       input('Riferimento documento','document',record.document??'',compact)+reminderField(record,true)+textArea('Nota','note',note);
     open(id?'Modifica movimento':isIn?'Nuova entrata':'Nuova uscita',form('movement',id,fields));
   }
-  function formPlan() {
-    const area=defaultFinanceArea();
-    const fields=input('Titolo','title','',required)+selectField('Tipo','direction',[['out','Uscita'],['in','Entrata']],'out')+
-      selectField('Area','area',M.areas,area)+categoryInput('',area,'out')+
+  function formPlan(seed={}) {
+    const area=seed.area??defaultFinanceArea(), direction=seed.direction??'out';
+    const fields=input('Titolo','title',seed.title??'',required)+selectField('Tipo','direction',[['out','Uscita'],['in','Entrata']],direction)+
+      selectField('Area','area',M.areas,area)+categoryInput(seed.category??'',area,direction)+
       selectField('Frequenza','interval',[['1','Mensile'],['3','Trimestrale'],['12','Annuale'],['0','Date personalizzate']],'1')+
-      '<div class="plan-regular">'+input('Importo di ogni rata','amount','',euroInput)+
+      '<div class="plan-regular">'+input('Importo di ogni rata','amount',asEuro(seed.cents),euroInput)+
       `<div class="form-columns">${input('Prima scadenza','first',defaultDate()<M.start?M.start:defaultDate(),requiredDate)}${input('Ultima data (facoltativa)','end','',date)}</div>`+
       input('Numero di rate (facoltativo)','count','','type="number" min="1" max="1200" step="1"')+'</div>'+
       '<div class="plan-custom" hidden>'+textArea('Date e importi, una riga per rata','custom','',12000)+'<p class="caption">Formato: 2027-01-16; 245,00</p></div>'+
@@ -910,9 +910,173 @@
       ${review?.months.length?`<section>${block('Percorso mensile')}${list(review.months.map(row=>`<div class="group-meter" style="${colorStyle(row.value<0?palette[1][1]:goalColor(goal))};--share:${Math.abs(row.value)/scale*100}%"><span class="row-title">${enc(cap(monthLabel(row.date)))}</span><span class="row-end">${M.money(row.value)}</span><span class="meter-track" aria-hidden="true"><i></i></span></div>`).join(''),'')}</section>`:''}
       ${goal.note?`<p class="description detail-text">${enc(goal.note)}</p>`:''}<div class="sheet-actions">${steps}${single?button(goal.completed?'Riapri obiettivo':'Segna completato','goal-complete',goal.id,'primary'):''}${button('Modifica','edit-goal',goal.id)}</div>`;
   }
+  const quickKinds=[['task','activity','Attività'],['event','calendar','Evento'],['idea','idea','Idea'],['income','up','Entrata'],['expense','down','Uscita'],['plan','clock','Ricorrenza'],['goal','flag','Obiettivo']];
+  const quickTiles=[['expense','big out'],['income','in'],['task',''],['event',''],['idea',''],['plan','wide'],['goal','wide']];
+  const quickWords=[['out','Svago',/xbox|playstation|\bps5\b|nintendo|netflix|spotify|cinema|steam|videogioc/],['out','Spesa',/spesa|supermercato|esselunga|coop|conad|lidl/],['out','Casa',/affitto|bolletta|\bluce\b|\bgas\b|condominio|ikea/],['out','Trasporti',/benzina|autostrada|treno|taxi|\buber\b|biglietto|parcheggio/],['out','Ristoranti',/pizza|ristorante|\bbar\b|caffe|aperitivo|sushi|pranzo|\bcena\b/],['out','Salute',/farmacia|medico|dentista|visita/],['out','Strumenti',/dominio|hosting|software|adobe|figma|licenza/],['in','Stipendio',/stipendio|busta paga/],['in','Fatture',/fattura|acconto|saldo/],['in','Rimborsi',/rimborso/]];
+  const quickWork=/dominio|hosting|software|adobe|figma|licenza|cliente|fattura|acconto|trasferta/;
+  const quickDays=/\b(oggi|ieri|domani|dopodomani|luned[iì]|marted[iì]|mercoled[iì]|gioved[iì]|venerd[iì]|sabato|domenica)(?![a-zà-ù])/i;
+  const weekdays=['domenica','lunedi','martedi','mercoledi','giovedi','venerdi','sabato'];
+  let qk={};
+  const quickName=kind=>quickKinds.find(row=>row[0]===kind)[2];
+  const quickDone=kind=>quickName(kind)+(kind==='event'?' aggiunto':' aggiunta');
+  function quickDay(word) {
+    const key=searchKey(word), today=M.today();
+    if (key==='oggi') return today;
+    if (key==='ieri') return M.days(today,-1);
+    if (key==='domani') return M.days(today,1);
+    if (key==='dopodomani') return M.days(today,2);
+    return M.days(today,(weekdays.indexOf(key)-M.toDate(today).getUTCDay()+7)%7||7);
+  }
+  function quickParse(raw) {
+    const text=raw.trim(), low=searchKey(text), pattern=/(€\s*)?(\d{1,3}(?:\.\d{3})+|\d+)(?:,(\d{1,2}))?(\s*(?:€|euro))?/gi;
+    let rest=text, cents=0, found;
+    const time=rest.match(/alle\s+(\d{1,2})(?::(\d{2}))?/i);
+    if (time) rest=rest.replace(time[0],' ');
+    const word=rest.match(quickDays);
+    if (word) rest=rest.replace(word[0],' ');
+    const every=rest.match(/ogni (mese|anno)|mensile/i);
+    if (every) rest=rest.replace(every[0],' ');
+    const base=rest.trim();
+    for (let hit; (hit=pattern.exec(base));) {
+      const before=searchKey(base.slice(0,hit.index)).trim(), edge=hit.index===0||hit.index+hit[0].length>=base.length;
+      if (hit[1]||hit[4]||(edge&&!/(alle|ore|h|il|del|dal|al)$/.test(before))) {found=hit;break;}
+    }
+    if (found) {
+      cents=M.cents(found[2].replace(/\./g,'')+(found[3]?','+found[3]:''));
+      rest=base.slice(0,found.index)+' '+base.slice(found.index+found[0].length);
+    }
+    let kind;
+    if (/obiettivo|traguardo/.test(low)) kind='goal';
+    else if (/^idea\b/.test(low)) kind='idea';
+    else if (cents&&(every||/abbonamento/.test(low))) kind='plan';
+    else if (cents) kind=/fattura|incasso|stipendio|ricevut|entrata|acconto|saldo|rimborso/.test(low)||text.startsWith('+')?'income':'expense';
+    else if (word||time||/riunione|appuntamento|pranzo|\bcena\b/.test(low)) kind='event';
+    else kind='task';
+    const title=cap(rest.replace(/^idea\s*:?\s*/i,'').replace(/^\+/,'').replace(/\s+/g,' ').replace(/^[\s,:;-]+|[\s,:;-]+$/g,''));
+    return {low,cents,kind,title,day:word?quickDay(word[1]):'',time:time?time[1].padStart(2,'0')+':'+(time[2]||'00'):'',yearly:/anno/i.test(every?.[0]??'')};
+  }
+  function quickLearned() {
+    const map=new Map();
+    for (const row of [...data.movements,...data.plans]) {
+      if (!row.category) continue;
+      for (const word of searchKey(row.title).split(/\s+/)) if (word.length>2) map.set(word+'|'+row.direction,{category:row.category,area:row.area});
+    }
+    return map;
+  }
+  function quickRead() {
+    const parsed=quickParse(qk.field?.value??''), kind=qk.kind??parsed.kind;
+    const money=['expense','income','plan'].includes(kind), direction=kind==='income'?'in':'out', idea=kind==='idea';
+    const memory=money?quickLearned():new Map(), learned=searchKey(parsed.title).split(/\s+/).map(word=>memory.get(word+'|'+direction)).find(Boolean);
+    const area=qk.area??learned?.area??(quickWork.test(parsed.low)?'Lavoro':profile().area);
+    let pick=qk.pick, auto=false;
+    if (!pick&&money) {
+      const existing=financeCategories().filter(row=>row.area===area&&row.direction===direction);
+      const named=existing.find(row=>row.title.length>2&&parsed.low.includes(searchKey(row.title)));
+      const guess=quickWords.find(([dir,,pattern])=>dir===direction&&pattern.test(parsed.low))?.[1];
+      pick=(learned&&learned.area===area?learned.category:undefined)??named?.title??(guess&&(existing.find(row=>searchKey(row.title)===searchKey(guess))?.title??guess))??'';
+      auto=Boolean(pick);
+    } else if (!pick&&idea) {
+      const topics=topicsFor(area);
+      pick=topics.find(name=>parsed.low.includes(searchKey(name)))??(state.page==='idee'&&topics.includes(state.topic)?state.topic:'');
+      auto=Boolean(pick);
+    }
+    const options=money?financeCategories().filter(row=>row.area===area&&row.direction===direction).map(row=>row.title):idea?topicsFor(area):[];
+    if (pick&&!options.includes(pick)) options.push(pick);
+    const needPick=(money||idea)&&!pick, ok=money?parsed.cents>0:Boolean(parsed.title);
+    return {...parsed,kind,money,idea,direction,area,pick,auto,options,ok,needPick};
+  }
+  function quickDate(s) {
+    if (s.kind==='plan') return s.yearly?'Ogni anno':'Ogni mese';
+    if (s.kind==='event') return dateLabel(s.day||defaultDate())+(s.time?' · '+s.time:'');
+    if (s.kind==='task') return s.day?dateLabel(s.day):'Nessuna scadenza';
+    return s.money?dateLabel(s.day>=M.start?s.day:financialDate()):'';
+  }
+  function quickView(focus) {
+    const field=qk.field, hasText=field.value.trim().length>0;
+    qk.clear.hidden=!hasText&&!qk.kind;
+    qk.tiles.hidden=hasText||Boolean(qk.kind);
+    qk.card.hidden=qk.tiles.hidden===false;
+    if (qk.card.hidden) return;
+    const s=quickRead(), tone=s.direction==='in'?'in':'out', symbol=quickKinds.find(row=>row[0]===s.kind)[1];
+    const pickLabel=s.idea?'Argomento':'Categoria';
+    const menu=qk.menu;
+    const kinds=menu==='kind'?`<div class="quick-pick">${quickKinds.map(([kind,sym,label])=>`<button class="quick-chip" type="button" data-action="quick-kind" data-value="${kind}" aria-pressed="${kind===s.kind}">${icon(sym)}${label}</button>`).join('')}</div>`:'';
+    const picks=menu==='pick'?`<div class="quick-pick">${s.options.map(name=>`<button class="quick-chip" type="button" data-action="quick-choose" data-value="${enc(name)}" aria-pressed="${name===s.pick}">${enc(name)}</button>`).join('')}<button class="quick-chip" type="button" data-action="quick-new">${icon('plus')}${s.idea?'Nuovo argomento':'Nuova categoria'}</button></div>`:menu==='new'?`<div class="quick-pick"><input class="quick-new" maxlength="80" aria-label="${s.idea?'Nome argomento':'Nome categoria'}" placeholder="${s.idea?'Nome argomento':'Nome categoria'}"><button class="quick-chip" type="button" data-action="quick-choose-new">Conferma</button></div>`:'';
+    const date=quickDate(s);
+    qk.card.innerHTML=`<div class="quick-top">${s.money?`<div class="quick-amount ${tone}">${s.cents?M.money(s.cents):'<span class="quick-hint">Scrivi l’importo</span>'}</div>`:''}<div class="quick-title">${s.title?enc(s.title):`<span class="quick-hint">${s.money?'Aggiungi una descrizione':'Scrivi cosa vuoi annotare'}</span>`}</div></div>
+      <div class="quick-meta"><button class="quick-chip" type="button" data-action="quick-menu" data-value="kind" aria-expanded="${menu==='kind'}">${icon(symbol)}${quickName(s.kind)}</button>
+      ${s.money||s.idea?`<button class="quick-chip ${s.pick?'':'empty'}" type="button" data-action="quick-menu" data-value="pick" aria-expanded="${menu==='pick'||menu==='new'}">${s.money?`<i class="quick-dot ${tone}"></i>`:''}${s.pick?enc(s.pick):pickLabel}${s.auto&&!qk.pick?'<small>AUTO</small>':''}</button>`:''}
+      <button class="quick-chip" type="button" data-action="quick-area">${enc(s.area)}</button>${date?`<span class="quick-date">${enc(date)}</span>`:''}</div>
+      ${kinds}${picks}<p class="form-error" role="alert" hidden></p>
+      <button class="primary" type="button" data-action="quick-go" ${s.ok?'':'disabled'}>${s.needPick&&s.ok?'Scegli '+(s.idea?'un argomento':'una categoria'):s.kind==='goal'?'Continua':'Aggiungi '+quickName(s.kind).toLowerCase()+(s.cents&&s.money?' · '+M.money(s.cents):'')}</button>
+      <button class="text-button" type="button" data-action="quick-more">Più dettagli</button>`;
+    if (focus) qk.card.querySelector(focus)?.focus({preventScroll:true});
+  }
   function quick(trigger) {
-    const options=[['task','activity','Attività'],['event','calendar','Evento'],['idea','idea','Idea'],['income','up','Entrata'],['expense','down','Uscita'],['plan','clock','Ricorrenza'],['goal','flag','Obiettivo']];
-    open('Aggiungi',`<div class="sheet-actions quick-grid">${options.map(([kind,symbol,label])=>button(label,'new',kind,'sheet-option',symbol)).join('')}</div>`,trigger);
+    open('Aggiungi',`<div class="quick"><label class="quick-input"><input class="quick-field" maxlength="140" autocomplete="off" placeholder="Scrivi cosa vuoi aggiungere" aria-label="Cosa vuoi aggiungere"><button class="icon-button" type="button" data-action="quick-clear" aria-label="Svuota" hidden>${icon('close')}</button></label>
+      <div class="quick-tiles">${quickTiles.map(([kind,style],index)=>`<button class="quick-tile ${style}" type="button" style="--i:${index}" data-action="quick-tile" data-value="${kind}">${icon(quickKinds.find(row=>row[0]===kind)[1])}<span>${quickName(kind)}</span></button>`).join('')}</div>
+      <div class="quick-card" aria-live="polite" hidden></div></div>`,trigger);
+    qk={kind:null,pick:'',menu:'',area:null,field:content.querySelector('.quick-field'),clear:content.querySelector('[data-action="quick-clear"]'),tiles:content.querySelector('.quick-tiles'),card:content.querySelector('.quick-card')};
+    if (!mobile.matches) qk.field.focus({preventScroll:true});
+  }
+  function quickMore() {
+    const s=quickRead(), seed={title:s.title,area:s.area};
+    if (s.money) {
+      const record={title:s.title,area:s.area,category:s.pick,cents:s.cents||undefined,direction:s.direction,date:s.day>=M.start?s.day:undefined};
+      if (s.kind==='plan') formPlan({title:s.title,area:s.area,category:s.pick,cents:s.cents||undefined,direction:s.direction});
+      else movementForm(record,s.direction);
+    } else formRecord(s.kind,{...seed,...(s.kind==='task'?{due:s.day}:{}),...(s.kind==='event'?{date:s.day||defaultDate(),time:s.time}:{}),...(s.idea?{topic:s.pick}:{})});
+  }
+  async function quickSave() {
+    const s=quickRead();
+    if (!s.ok) return;
+    if (s.needPick) {qk.menu='pick';quickView('.quick-pick button');return;}
+    if (s.kind==='goal') {quickMore();return;}
+    let dest=state.page;
+    const remind=profile().remind??null, errorNode=qk.card.querySelector('.form-error'), submit=qk.card.querySelector('[data-action="quick-go"]');
+    submit.disabled=true;
+    try {
+      if (s.money&&s.kind!=='plan') {
+        const date=s.day>=M.start?s.day:financialDate();
+        await commit(current=>M.add(current,'movements',{id:M.makeId(),title:s.title,area:s.area,project:'',category:s.pick,note:'',direction:s.direction,status:'actual',date,cents:s.cents,payer:'',document:'',sellerId:'',remind}));
+        if (state.moneyArea!=='Tutte') state.moneyArea=s.area;
+        state.period=monthStart(date);state.money='Movimenti';dest='soldi';
+      } else if (s.kind==='plan') {
+        await commit(current=>M.add(current,'plans',{id:M.makeId(),title:s.title,area:s.area,project:'',category:s.pick,note:'',direction:s.direction,payer:'',first:s.day>=M.start?s.day:financialDate(),end:'',interval:s.yearly?12:1,cents:s.cents,count:0,custom:[],remind}));
+        if (state.moneyArea!=='Tutte') state.moneyArea=s.area;
+        state.money='Ricorrenze';dest='soldi';
+      } else if (s.kind==='task') {
+        await commit(current=>M.add(current,'tasks',{id:M.makeId(),title:s.title,area:s.area,project:'',category:'',note:'',workDate:'',due:s.day,remind:null,done:false}));
+        state.taskArea=s.area;state.taskView='Aperte';state.taskQuery='';state.taskWhen='Tutte';dest='attivita';
+      } else if (s.kind==='event') {
+        const date=s.day||defaultDate();
+        await commit(current=>M.add(current,'events',{id:M.makeId(),title:s.title,area:s.area,project:'',category:'',note:'',date,time:s.time,remind}));
+        if (state.calendarKind!=='Tutti') state.calendarKind='Eventi';
+        if (state.calendarArea!=='Tutte') state.calendarArea=s.area;
+        state.day=date;state.calendar='Mese';dest='agenda';
+      } else {
+        let topic;
+        await commit(current=>{topic=topicsFor(s.area,current).find(name=>searchKey(name)===searchKey(s.pick))??s.pick;M.add(current,'ideas',{id:M.makeId(),title:s.title,area:s.area,project:'',category:'',note:'',topic,taskId:''});});
+        state.ideaArea=s.area;state.topic=topic;state.project='';state.ideaQuery='';dest='idee';
+      }
+    } catch (error) {
+      errorNode.textContent=error.message;errorNode.hidden=false;submit.disabled=false;return;
+    }
+    sheet.close();
+    if (dest===state.page) render(); else navigate(dest);
+    notify(quickDone(s.kind));
+  }
+  function quickAction(action,value) {
+    if (action==='quick-tile') {qk.kind=value;qk.pick='';quickView();qk.field.focus();}
+    else if (action==='quick-clear') {qk.kind=null;qk.pick='';qk.menu='';qk.area=null;qk.field.value='';quickView();qk.field.focus();}
+    else if (action==='quick-menu') {qk.menu=qk.menu===value?'':value;quickView(`[data-value="${value}"]`);}
+    else if (action==='quick-kind') {qk.kind=value;qk.pick='';qk.menu='';quickView('[data-value="kind"]');}
+    else if (action==='quick-area') {const s=quickRead();qk.area=M.areas[(M.areas.indexOf(s.area)+1)%M.areas.length];qk.pick='';quickView('[data-action="quick-area"]');}
+    else if (action==='quick-choose') {qk.pick=value;qk.menu='';quickView('[data-value="pick"]');}
+    else if (action==='quick-new') {qk.menu='new';quickView('.quick-new');}
+    else if (action==='quick-choose-new') {const name=qk.card.querySelector('.quick-new').value.trim();if (!name) return;qk.pick=name;qk.menu='';quickView('[data-value="pick"]');}
+    else if (action==='quick-more') quickMore();
+    else if (action==='quick-go') quickSave();
   }
   function loginPanel() {
     return `<section class="card panel"><h2>Accedi al tuo quaderno</h2>${form('login','',input('Email','email','','type="email" autocomplete="username" required')+input('Password','password','','type="password" autocomplete="current-password" required'),'Accedi')}</section>`;
@@ -1298,6 +1462,7 @@
     if (action==='finance-plans') {state.money='Ricorrenze';navigate('soldi');}
     if (action==='finance-goals') {state.goalKind='Economico';state.goalHorizon='Qualsiasi durata';navigate('obiettivi');}
     if (action==='quick') quick(target);
+    if (action.startsWith('quick-')) quickAction(action,value);
     if (action==='close') sheet.close();
     if (action==='new') {
       if (value==='income'||value==='expense') movementForm({},value==='income'?'in':'out');
@@ -1515,6 +1680,16 @@
     const index=items.indexOf(e.target);
     items[index+(e.key==='ArrowLeft'?-1:1)]?.focus({preventScroll:true});
   });
+  sheet.addEventListener('input',e=>{if (e.target.classList.contains('quick-field')) quickView();});
+  sheet.addEventListener('keydown',e=>{
+    if (e.key!=='Enter') return;
+    if (e.target.classList.contains('quick-field')) {e.preventDefault();const go=qk.card.querySelector('[data-action="quick-go"]');if (go&&!go.disabled) go.click();}
+    else if (e.target.classList.contains('quick-new')) {e.preventDefault();qk.card.querySelector('[data-action="quick-choose-new"]').click();}
+  });
+  if (window.visualViewport) {
+    const keyboard=()=>document.documentElement.style.setProperty('--kb',Math.max(0,innerHeight-visualViewport.height-visualViewport.offsetTop)+'px');
+    visualViewport.addEventListener('resize',keyboard);visualViewport.addEventListener('scroll',keyboard);
+  }
   sheet.addEventListener('click',e=>{if(e.target===sheet){const bounds=sheet.getBoundingClientRect();if(e.clientX<bounds.left||e.clientX>bounds.right||e.clientY<bounds.top||e.clientY>bounds.bottom)sheet.close();}});
   window.addEventListener('storage',e=>{if(!store.cloud&&e.key===store.key&&state.ready)load();});
   window.addEventListener('online',refreshSellers);
