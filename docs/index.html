@@ -1,0 +1,51 @@
+<!doctype html>
+<html lang="it">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+  <meta name="referrer" content="no-referrer">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; connect-src 'self' https://*.supabase.co; object-src 'none'; base-uri 'self'; form-action 'self'">
+  <meta name="theme-color" content="#f3eee4">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-title" content="Quaderno">
+  <meta name="apple-mobile-web-app-status-bar-style" content="default">
+  <meta name="description" content="Agenda, idee e finanze personali in un unico quaderno.">
+  <link rel="icon" href="./assets/icon-192.png">
+  <link rel="apple-touch-icon" href="./assets/icon-180.png">
+  <link rel="manifest" href="./manifest.webmanifest">
+  <link rel="stylesheet" href="./fonts.css?v=2.0">
+  <link rel="stylesheet" href="./styles.css?v=2.0">
+  <title>Quaderno</title>
+</head>
+<body>
+  <div class="app">
+    <aside class="sidebar" aria-label="Navigazione da computer">
+      <div class="brand"><span class="brand-mark" aria-hidden="true">q.</span><span>Quaderno</span></div>
+      <nav id="side-nav" aria-label="Sezioni"></nav>
+    </aside>
+    <div class="surface">
+      <header class="topbar">
+        <div class="brand mobile-brand"><span class="brand-mark" aria-hidden="true">q.</span><span>Quaderno</span></div>
+        <div class="date-stamp desktop-date" id="top-date"></div>
+        <div class="top-actions">
+          <button class="icon-button profile-trigger" type="button" data-action="open-profile" aria-label="Profilo" disabled></button>
+          <button class="icon-button add-button" type="button" data-action="quick" aria-label="Aggiungi"></button>
+        </div>
+      </header>
+      <main id="view" aria-label="Contenuto" tabindex="-1"></main>
+    </div>
+    <nav class="tabbar" id="bottom-nav" aria-label="Sezioni su mobile" hidden>
+      <div class="tabbar-track"><span class="nav-lens" aria-hidden="true"></span><div class="tabbar-buttons"></div></div>
+    </nav>
+  </div>
+  <dialog id="sheet" aria-labelledby="sheet-title"><div class="sheet-handle" aria-hidden="true"></div><div class="sheet-content" id="sheet-content"></div></dialog>
+  <div id="toast" class="toast" role="status" hidden></div>
+  <noscript><p>Attiva JavaScript per usare Quaderno.</p></noscript>
+  <script defer src="./config.js?v=2.0"></script>
+  <script defer src="./icons.js?v=2.0"></script>
+  <script defer src="./model.js?v=2.0"></script>
+  <script defer src="./store.js?v=2.0"></script>
+  <script defer src="./gestures.js?v=2.0"></script>
+  <script defer src="./app.js?v=2.0"></script>
+</body>
+</html>
