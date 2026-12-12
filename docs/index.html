@@ -7,7 +7,7 @@
   <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; connect-src 'self' https://*.supabase.co; object-src 'none'; base-uri 'self'; form-action 'self'">
   <meta name="theme-color" content="#f3eee4">
   <meta name="apple-mobile-web-app-capable" content="yes">
-  <meta name="apple-mobile-web-app-title" content="Quaderno">
+  <meta name="apple-mobile-web-app-title" content="quaderno">
   <meta name="apple-mobile-web-app-status-bar-style" content="default">
   <meta name="description" content="Agenda, idee e finanze personali in un unico quaderno.">
   <link rel="icon" href="./assets/icon-192.png">
@@ -15,17 +15,20 @@
   <link rel="manifest" href="./manifest.webmanifest">
   <link rel="stylesheet" href="./fonts.css?v=2.0">
   <link rel="stylesheet" href="./styles.css?v=2.0">
-  <title>Quaderno</title>
+  <link rel="stylesheet" href="./theme.css?v=2.0">
+  <script src="./theme.js?v=2.0"></script>
+  <title>quaderno</title>
 </head>
 <body>
+  <div id="splash" aria-hidden="true"><span class="splash-word">quaderno</span></div>
   <div class="app">
     <aside class="sidebar" aria-label="Navigazione da computer">
-      <div class="brand"><span class="brand-mark" aria-hidden="true">q.</span><span>Quaderno</span></div>
+      <div class="brand"><span class="brand-mark" aria-hidden="true">q.</span><span>quaderno</span></div>
       <nav id="side-nav" aria-label="Sezioni"></nav>
     </aside>
     <div class="surface">
       <header class="topbar">
-        <div class="brand mobile-brand"><span class="brand-mark" aria-hidden="true">q.</span><span>Quaderno</span></div>
+        <div class="brand mobile-brand"><span class="brand-mark" aria-hidden="true">q.</span><span>quaderno</span></div>
         <div class="date-stamp desktop-date" id="top-date"></div>
         <div class="top-actions">
           <button class="icon-button profile-trigger" type="button" data-action="open-profile" aria-label="Profilo" disabled></button>

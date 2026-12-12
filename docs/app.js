@@ -668,7 +668,7 @@
     else profileTrigger.removeAttribute('aria-current');
     document.querySelector('.add-button').disabled=!state.ready;
     if (!state.ready) {
-      view.innerHTML=header('Quaderno')+(state.error?`<div class="card panel"><p class="description">${enc(state.error)}</p>${button('Riprova','reload','','primary')}</div>`:store.cloud&&!store.hasSession()?loginPanel():`<div aria-label="Caricamento" aria-busy="true"><div class="skeleton hero-loader"></div><div class="skeleton row-loader"></div><div class="skeleton row-loader"></div></div>`);
+      view.innerHTML=header('quaderno')+(state.error?`<div class="card panel"><p class="description">${enc(state.error)}</p>${button('Riprova','reload','','primary')}</div>`:store.cloud&&!store.hasSession()?loginPanel():`<div aria-label="Caricamento" aria-busy="true"><div class="skeleton hero-loader"></div><div class="skeleton row-loader"></div><div class="skeleton row-loader"></div></div>`);
       return;
     }
     const html={oggi:home,attivita:tasksPage,agenda,idee:ideas,soldi:moneyPage,obiettivi:goalsPage,profilo:profilePage}[state.page]();
@@ -1089,6 +1089,8 @@
   const sellersStatus=()=>!store.hasSellers?'Da collegare':state.sellerError?'Aggiornamento da verificare':state.sellerTime?'Aggiornato alle '+state.sellerTime:'In attesa di aggiornamento';
   const settingsRow=(title,subtitle,symbol,action)=>`<button class="list-row settings-row" type="button" data-action="${action}">${stamp(symbol)}
     <span class="row-copy"><span class="row-title">${enc(title)}</span><span class="row-meta">${enc(subtitle)}</span></span></button>`;
+  const themeChoices=[['system','Sistema'],['light','Chiaro'],['dark','Scuro']];
+  const themeSwitch=()=>{const current=window.quadernoTheme.get();return `<div class="segmented theme-switch" role="group" aria-label="Aspetto dell’app">${themeChoices.map(([value,label])=>`<button type="button" data-action="theme" data-value="${value}" aria-pressed="${value===current}">${label}</button>`).join('')}</div>`;};
   function profilePage() {
     const {name,area,moneyArea,remind,color}=profile();
     const reminder=reminderOptions.find(([value])=>value===String(remind??''))?.[1]??'Personalizzato';
@@ -1104,7 +1106,8 @@
         <div><dt>Promemoria predefinito</dt><dd>${enc(reminder)}</dd></div>
         <div><dt>Inizio del registro</dt><dd>${enc(exactFormat.format(M.toDate(M.start)))}</dd></div>
         <div><dt>Valuta e fuso</dt><dd>EUR · Roma</dd></div>
-      </dl></section></div><div class="stack">
+      </dl></section>
+      <section class="card panel"><h2>Aspetto</h2>${themeSwitch()}<p class="caption">Con “Sistema” l’app segue il chiaro o scuro del telefono.</p></section></div><div class="stack">
       <section>${block('Dati e collegamenti')}${list(settingsRow('Landing Sellers',sellersStatus(),'link','connection-settings')+
       settingsRow('Backup e archivio',storageMode(),'archive','backup-settings')+
       settingsRow('Aggiorna app','Scarica l’ultima versione e riavvia','download','update-app'),'')}</section>
@@ -1441,6 +1444,7 @@
     if (action==='clear-search') {state[value]='';render();}
     if (action==='open-profile'&&state.page!=='profilo') {state.profileReturn=state.page;navigate('profilo');}
     if (action==='close-profile') navigate(state.profileReturn,{restore:true});
+    if (action==='theme') {try {window.quadernoTheme.set(value);render();} catch(error) {notify(error.message);}}
     if (action==='edit-profile') editProfile();
     if (action==='backup-settings') backupSettings();
     if (action==='connection-settings') connectionSettings();
