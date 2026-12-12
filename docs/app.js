@@ -1130,6 +1130,7 @@
   function backupSettings() {
     open('Backup e archivio',`<p class="description">${storageMode()}</p>
       <div class="sheet-actions">${button('Scarica backup JSON','export','','sheet-option','download')}
+      ${button('Scarica movimenti CSV','export-csv','','sheet-option','download')}
       <label class="file-label">Carica e unisci un backup<input type="file" id="backup" accept="application/json,.json"></label>
       ${store.cloud?button('Aggiorna i dati','reload','','sheet-option','refresh')+button('Esci','logout','','sheet-option'):''}</div>`);
   }
@@ -1360,7 +1361,12 @@
     try {receiveData(await store.load());state.ready=true;state.error='';render();refreshSellers();}
     catch(error) {if (state.ready) notify(error.message);else {state.error=error.message;render();}}
   }
-  function download(name,text,type) {
+  async function download(name,text,type) {
+    const file=new File([text],name,{type});
+    if (navigator.canShare?.({files:[file]})) {
+      try {await navigator.share({files:[file],title:name});return;}
+      catch (error) {if (error.name==='AbortError') return;}
+    }
     const link=document.createElement('a');
     link.href=URL.createObjectURL(new Blob([text],{type}));link.download=name;
     link.click();setTimeout(()=>URL.revokeObjectURL(link.href),1000);
@@ -1601,6 +1607,13 @@
     if (action==='reload') {if(sheet.open)sheet.close();await load();notify(state.ready?'Dati aggiornati':'Verifica la connessione');}
     if (action==='logout') {await store.logout().catch(()=>{});data=M.blank();state.ready=false;state.sellers=[];sheet.close();render();}
     if (action==='sellers-refresh') await refreshSellers();
+    if (action==='export-csv') {
+      const cell=value=>{const text=String(value??'');const safe=/^[=+\-@\t\r]/.test(text)?"'"+text:text;return '"'+safe.replaceAll('"','""')+'"';};
+      const rows=[['Data','Titolo','Categoria','Area','Tipo','Stato','Importo']];
+      for (const m of [...data.movements].sort((a,b)=>a.date.localeCompare(b.date))) rows.push([m.date,m.title,m.category,m.area,m.direction==='in'?'Entrata':'Uscita',{actual:'Effettuato',planned:'Previsto',skipped:'Saltato'}[m.status],(m.cents/100).toFixed(2).replace('.',',')]);
+      download('Quaderno-movimenti-'+M.today()+'.csv','\ufeff'+rows.map(r=>r.map(cell).join(';')).join('\r\n'),'text/csv');
+      return;
+    }
     if (action==='export') download('Quaderno-backup-'+M.today()+'.json',JSON.stringify({version:1,data},null,2),'application/json');
     if (action==='csv') {
       const end=M.month(state.period,1);
