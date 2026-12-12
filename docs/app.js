@@ -942,7 +942,8 @@
         <div><dt>Valuta e fuso</dt><dd>EUR · Roma</dd></div>
       </dl></section></div><div class="stack">
       <section>${block('Dati e collegamenti')}${list(settingsRow('Landing Sellers',sellersStatus(),'link','connection-settings')+
-      settingsRow('Backup e archivio',storageMode(),'archive','backup-settings'),'')}</section>
+      settingsRow('Backup e archivio',storageMode(),'archive','backup-settings')+
+      settingsRow('Aggiorna app','Scarica l’ultima versione e riavvia','download','update-app'),'')}</section>
       <section>${block('Configura Finanze')}${list(shortcuts,'')}</section></div></div>`;
   }
   function editProfile() {
@@ -1414,6 +1415,14 @@
       const [kind,id]=JSON.parse(value);
       const row=find(kind,id);
       if (row) open('Elimina voce',`<p class="description">${enc(row.title)}</p>`+form('delete',value,'','Elimina'));
+    }
+    if (action==='update-app') {
+      notify('Aggiornamento in corso');
+      try {
+        if ('serviceWorker' in navigator) for (const worker of await navigator.serviceWorker.getRegistrations()) await worker.unregister();
+        if ('caches' in window) for (const name of await caches.keys()) if (name.startsWith('quaderno-')) await caches.delete(name);
+      } catch (error) {notify('Aggiornamento non riuscito: '+error.message);return;}
+      location.reload();
     }
     if (action==='reload') {if(sheet.open)sheet.close();await load();notify(state.ready?'Dati aggiornati':'Verifica la connessione');}
     if (action==='logout') {await store.logout().catch(()=>{});data=M.blank();state.ready=false;state.sellers=[];sheet.close();render();}
