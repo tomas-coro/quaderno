@@ -33,6 +33,10 @@
   .pick-row:hover { background:#e3e9f44d; }
   .pick-row[aria-pressed="true"] { background:var(--navy-soft); }
 }
+.profile-trigger { background:var(--navy-soft); border-color:#fff; color:#1f2f50; }
+.profile-trigger:hover,.profile-trigger[aria-current="page"] { background:#d3ddf0; }
+.profile-trigger[aria-current="page"] { box-shadow:inset 0 0 0 1px #3d5384; }
+body { background:radial-gradient(ellipse at 90% 5%,#3d568814,transparent 30rem),linear-gradient(165deg,#f6f7fb 0,#eceff6 38rem); }
 .theme-switch { width:100%; margin:0 0 9px; }
 .theme-switch button { flex:1; }
 
@@ -54,15 +58,15 @@
   --navy-soft:#1d2a47;
   --elevation:inset 0 1px 0 #ffffff10,0 8px 25px #00000040;
 
-  body { background:radial-gradient(ellipse at 94% 7%,color-mix(in srgb,var(--section-tint) 14%,transparent),transparent 25rem),linear-gradient(165deg,#101829,var(--canvas) 39rem); }
+  body { background:radial-gradient(ellipse at 94% 7%,#3d568838,transparent 25rem),linear-gradient(165deg,#101829,var(--canvas) 39rem); }
   :is(button,input,select,textarea):focus-visible { outline-color:#8fa9dc; }
 
   .card { background:linear-gradient(151deg,#18213a,#131b2e); border-color:#ffffff12; }
   .icon-button { border-color:#ffffff14; background:#1a2338cc; box-shadow:inset 0 1px 0 #ffffff10; }
   .icon-button:hover { background:var(--raised); }
   .add-button,.page-head > .icon-button { background:color-mix(in srgb,var(--section-tint) 28%,#141c2e); border-color:#ffffff14; color:var(--ink); box-shadow:none; }
-  .profile-trigger { background:color-mix(in srgb,var(--tint,#849668) 44%,#fff5dc); border-color:#fff9e8; color:#303b29; }
-  .profile-trigger:hover,.profile-trigger[aria-current="page"] { background:color-mix(in srgb,var(--tint,#849668) 60%,#fff6df); }
+  .profile-trigger { background:#2d4373; border-color:#ffffff22; color:#e6e9f1; }
+  .profile-trigger:hover,.profile-trigger[aria-current="page"] { background:#3a5490; }
   .add-button:hover { background:color-mix(in srgb,var(--section-tint) 38%,#141c2e); }
   .secondary { background:var(--raised); border-color:var(--line); }
   .segmented,.agenda-tabs { background:#0f1626; border-color:var(--line); }
