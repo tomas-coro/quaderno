@@ -571,10 +571,10 @@
     const area=state.money==='Analisi'?'':segment(areas,state.moneyArea,'money-area','Area movimenti');
     return header('Finanze','',button('Categorie','finance-categories','','secondary','palette'))+sync+actions+area+panels[state.money]();
   }
-  function previewTab(page) {
+  function previewTab(page,position) {
     const target=mobileTarget(page??state.page);
     rail.classList.toggle('is-scrubbing',Boolean(page));
-    railTrack.style.setProperty('--nav-index',Math.max(0,mobileSlots.indexOf(target)));
+    railTrack.style.setProperty('--nav-index',position??Math.max(0,mobileSlots.indexOf(target)));
     railTrack.style.setProperty('--tab-tint',sectionColors[page??state.page]);
     for (const button of rail.querySelectorAll('.nav-button')) button.toggleAttribute('data-preview',Boolean(page)&&button.dataset.value===target);
   }
@@ -677,6 +677,7 @@
     view.innerHTML=split?`<div class="split"><nav class="list-col" aria-label="Elenco ${enc(sections[state.page==='attivita'||state.page==='idee'?'agenda':state.page])}">${listColumn()}</nav><div class="detail-col">${paneContent(html)}</div></div>`:html;
   }
   function adjacentSection(step,page=state.page) {
+    if (page==='profilo') return step<0?state.profileReturn:undefined;
     const index=sectionOrder.indexOf(page);
     return index<0?undefined:sectionOrder[index+step];
   }
@@ -691,7 +692,7 @@
     view.focus({preventScroll:true});
     routeMotion?.cancel();
     if (!reduced.matches && previous!==page && view.animate) {
-      const offset=sectionOrder.indexOf(page)>sectionOrder.indexOf(previous)?24:-24;
+      const offset=previous==='profilo'?-24:page==='profilo'||sectionOrder.indexOf(page)>sectionOrder.indexOf(previous)?24:-24;
       routeMotion=view.animate([{opacity:.44,transform:`translateX(${offset}px)`},{opacity:1,transform:'none'}],{duration:280,easing:'cubic-bezier(.22,.75,.22,1)'});
     }
     if (page==='soldi'||page==='obiettivi') refreshSellers();
@@ -1488,7 +1489,7 @@
     }
   });
   document.querySelector('.add-button').innerHTML=icon('plus');
-  window.quadernoGestures.install({view,rail,sheet,adjacent:adjacentSection,navigate:page=>{if(page!==state.page)navigate(page,{restore:true});},preview:previewTab,canNavigate:()=>state.ready,mobile,reduced});
+  window.quadernoGestures.install({view,rail,sheet,adjacent:adjacentSection,navigate:page=>{if(page!==state.page)navigate(page,{restore:true});},preview:previewTab,canNavigate:()=>state.ready,edgeBack:()=>state.page==='profilo',mobile,reduced});
   sideNav.addEventListener('keydown',e=>{
     if (!['ArrowUp','ArrowDown'].includes(e.key) || !e.target.classList.contains('nav-button')) return;
     e.preventDefault();

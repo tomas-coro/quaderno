@@ -1,12 +1,21 @@
 'use strict';
 (() => {
-  function install({view,rail,sheet,adjacent,navigate,preview,canNavigate,mobile,reduced}) {
+  function install({view,rail,sheet,adjacent,navigate,preview,canNavigate,edgeBack,mobile,reduced}) {
     let drag=null;
     let suppressClickUntil=0;
     const shade=(element,name,value)=>element.style.setProperty(name,`${value}px`);
-    function tabAt(e) {
-      const button=document.elementFromPoint(e.clientX,e.clientY)?.closest('.nav-button[data-action=navigate]');
-      return button&&rail.contains(button)?button.dataset.value:null;
+    function slotAt(e) {
+      const slots=[...rail.querySelectorAll('.tabbar-buttons > *')];
+      if (!slots.length) return null;
+      const centers=slots.map(slot=>{const box=slot.getBoundingClientRect();return box.left+box.width/2;});
+      const x=Math.min(centers[centers.length-1],Math.max(centers[0],e.clientX));
+      let index=centers.findIndex((center,i)=>i===centers.length-1||x<centers[i+1]);
+      const span=centers[index+1]===undefined?1:centers[index+1]-centers[index];
+      const position=index+(centers[index+1]===undefined?0:(x-centers[index])/span);
+      let near=Math.round(position);
+      if (!slots[near].matches('.nav-button[data-action=navigate]')) near=position<near?near-1:near+1;
+      near=Math.min(slots.length-1,Math.max(0,near));
+      return slots[near].matches('.nav-button[data-action=navigate]')?{page:slots[near].dataset.value,position}:null;
     }
     function reset() {
       if (!drag) return;
@@ -28,7 +37,7 @@
         kind='rail';
       } else {
         if (!canNavigate() || e.pointerType==='mouse' || !view.contains(target) || target.closest('input, textarea, select, [contenteditable], [data-no-swipe], a')) return;
-        if (e.clientX<22 || e.clientX>window.innerWidth-22) return;
+        if ((e.clientX<22&&!edgeBack()) || e.clientX>window.innerWidth-22) return;
         kind='view';
       }
       drag={id:e.pointerId,x:e.clientX,y:e.clientY,time:e.timeStamp,kind,axis:null};
@@ -36,11 +45,12 @@
     document.addEventListener('pointermove',e=>{
       if (!drag||e.pointerId!==drag.id) return;
       const x=e.clientX-drag.x, y=e.clientY-drag.y;
-      if (!drag.axis && Math.hypot(x,y)>=10) {
+      if (!drag.axis && drag.kind==='rail' && Math.hypot(x,y)>=6) drag.axis='x';
+      else if (!drag.axis && Math.hypot(x,y)>=10) {
         if (Math.abs(x)>Math.abs(y)*1.3) drag.axis='x';
         else if (Math.abs(y)>Math.abs(x)*1.15) drag.axis='y';
       }
-      if (drag.kind==='rail'&&drag.axis==='x') preview(tabAt(e));
+      if (drag.kind==='rail'&&drag.axis==='x') {const slot=slotAt(e);if (slot) preview(slot.page,slot.position);}
       if (reduced.matches) return;
       if (drag.kind==='view'&&drag.axis==='x') {
         const strength=adjacent(x<0?1:-1)?0.27:0.11;
@@ -52,12 +62,12 @@
       if (!drag||e.pointerId!==drag.id) return;
       const {x,y,time,kind,axis}=drag;
       const dx=e.clientX-x, dy=e.clientY-y;
-      const railTarget=kind==='rail'&&axis==='x'?tabAt(e):null;
-      reset();
+      const railTarget=kind==='rail'&&axis==='x'?slotAt(e)?.page:null;
       if (kind==='rail'&&axis==='x') {
         suppressClickUntil=performance.now()+360;
         if (railTarget) navigate(railTarget);
       }
+      reset();
       if (kind==='view'&&axis==='x'&&Math.abs(dx)>=16) {
         suppressClickUntil=performance.now()+360;
         const enough=Math.abs(dx)>=66 || (Math.abs(dx)>=42 && e.timeStamp-time<260);
